@@ -36,43 +36,52 @@ Optional:
     - serverless_v2_scaling_configuration (block):
         - max_capacity (optional)
         - min_capacity (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     allow_major_version_upgrade           = optional(bool)
-    tags                                  = optional(map(string))
-    storage_type                          = optional(string)
-    storage_encrypted                     = optional(bool)
-    snapshot_identifier                   = optional(string)
-    skip_final_snapshot                   = optional(bool)
-    replication_source_identifier         = optional(string)
-    region                                = optional(string)
-    preferred_maintenance_window          = optional(string)
-    preferred_backup_window               = optional(string)
-    port                                  = optional(number)
-    neptune_subnet_group_name             = optional(string)
-    neptune_instance_parameter_group_name = optional(string)
-    neptune_cluster_parameter_group_name  = optional(string)
-    tags_all                              = optional(map(string))
-    kms_key_arn                           = optional(string)
-    iam_database_authentication_enabled   = optional(bool)
-    global_cluster_identifier             = optional(string)
-    final_snapshot_identifier             = optional(string)
-    engine_version                        = optional(string)
-    engine                                = optional(string)
-    enable_cloudwatch_logs_exports        = optional(set(string))
-    deletion_protection                   = optional(bool)
-    copy_tags_to_snapshot                 = optional(bool)
-    cluster_identifier_prefix             = optional(string)
-    cluster_identifier                    = optional(string)
-    backup_retention_period               = optional(number)
-    availability_zones                    = optional(set(string))
     apply_immediately                     = optional(bool)
+    availability_zones                    = optional(set(string))
+    backup_retention_period               = optional(number)
+    cluster_identifier                    = optional(string)
+    cluster_identifier_prefix             = optional(string)
+    copy_tags_to_snapshot                 = optional(bool)
+    deletion_protection                   = optional(bool)
+    enable_cloudwatch_logs_exports        = optional(set(string))
+    engine                                = optional(string)
+    engine_version                        = optional(string)
+    final_snapshot_identifier             = optional(string)
+    global_cluster_identifier             = optional(string)
+    iam_database_authentication_enabled   = optional(bool)
     iam_roles                             = optional(set(string))
+    kms_key_arn                           = optional(string)
+    neptune_cluster_parameter_group_name  = optional(string)
+    neptune_instance_parameter_group_name = optional(string)
+    neptune_subnet_group_name             = optional(string)
+    port                                  = optional(number)
+    preferred_backup_window               = optional(string)
+    preferred_maintenance_window          = optional(string)
+    region                                = optional(string)
+    replication_source_identifier         = optional(string)
+    skip_final_snapshot                   = optional(bool)
+    snapshot_identifier                   = optional(string)
+    storage_encrypted                     = optional(bool)
+    storage_type                          = optional(string)
+    tags                                  = optional(map(string))
+    tags_all                              = optional(map(string))
     vpc_security_group_ids                = optional(set(string))
     serverless_v2_scaling_configuration = optional(object({
       max_capacity = optional(number)
       min_capacity = optional(number)
+    }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      update = optional(string)
     }))
   }))
   validation {
@@ -86,11 +95,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.neptune_clusters : (
+        v.enable_cloudwatch_logs_exports == null || (alltrue([for x in v.enable_cloudwatch_logs_exports : contains(["audit", "slowquery"], x)]))
+      )
+    ])
+    error_message = "must be one of: \"audit\", \"slowquery\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.neptune_clusters : (
         v.global_cluster_identifier == null || (length(v.global_cluster_identifier) <= 255)
       )
     ])
     error_message = "[from validGlobalCusterIdentifier: invalid when len(value) > 255]"
   }
-  # Note: 19 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 18 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
